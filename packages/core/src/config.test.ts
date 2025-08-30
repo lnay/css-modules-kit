@@ -124,17 +124,25 @@ describe('readTsConfigFile', () => {
       const iff = await createIFF({
         'tsconfig.base.json': dedent`
           {
+            "compilerOptions": { "module": "ESNext" },
             "cmkOptions": { "dtsOutDir": "generated/cmk" }
           }
         `,
         'tsconfig.json': dedent`
           {
             "extends": "./tsconfig.base.json",
+            "compilerOptions": { "noEmit": true },
             "cmkOptions": { "arbitraryExtensions": true }
           }
         `,
       });
-      expect(readTsConfigFile(iff.rootDir).config).toStrictEqual({
+      const { compilerOptions, config } = readTsConfigFile(iff.rootDir);
+      expect(compilerOptions).toStrictEqual({
+        configFilePath: iff.paths['tsconfig.json'],
+        module: ts.ModuleKind.ESNext,
+        noEmit: true,
+      });
+      expect(config).toStrictEqual({
         dtsOutDir: 'generated/cmk',
         arbitraryExtensions: true,
       });
@@ -144,18 +152,25 @@ describe('readTsConfigFile', () => {
         'tsconfig.base.json': dedent`
           {
             "include": ["include1"],
-            "exclude": ["exclude1"]
+            "exclude": ["exclude1"],
+            "compilerOptions": { "lib": ["ES2025"] }
           }
         `,
         'tsconfig.json': dedent`
           {
             "extends": "./tsconfig.base.json",
             "include": ["include2"],
-            "exclude": ["exclude2"]
+            "exclude": ["exclude2"],
+            "compilerOptions": { "lib": ["DOM"] }
           }
         `,
       });
-      expect(readTsConfigFile(iff.rootDir).config).toStrictEqual({
+      const { compilerOptions, config } = readTsConfigFile(iff.rootDir);
+      expect(compilerOptions).toStrictEqual({
+        configFilePath: iff.paths['tsconfig.json'],
+        lib: ['lib.dom.d.ts'],
+      });
+      expect(config).toStrictEqual({
         includes: ['include2'],
         excludes: ['exclude2'],
       });
